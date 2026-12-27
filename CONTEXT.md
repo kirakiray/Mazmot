@@ -23,9 +23,9 @@
 
 ```
 Mazmot/
-├── index.html                # 根入口兼主应用宿主，引导分叉两路径：① 快速通道——head 内联脚本同步判定 Core SW 已接管本页（controller 存在）即加 html.boot-fast 类，引导层首帧就不渲染（只留 #app-loading 首屏 loading 层：吉祥物 + 品牌字 + spinner + 状态文案），fetch("/__config") 本地探测 version 完整（SW 本地响应不走网络）→ enterFast 立即原地挂载 /main 主应用；body 尾部兜底定时器（1.2s 未进应用则恢复引导层，防模块加载卡死成裸底）；在线升级检查延后 3s 由隐藏 <nos-version auto-install> 后台静默完成（进度/错误事件经 maskEl.isConnected 守卫不再驱动已卸载引导层；Core SW skipWaiting+claim，已加载模块不受影响，整体切换下次启动生效）。② 完整引导——无 controller（首访）或探测失败（装到一半/SW 异常，移除 boot-fast 恢复显示引导层）走原流程：<nos-version auto-install> 驱动（组件源跟随 sw/sw-config.js 开关），<m-mascot> 吉祥物作安装进度主视觉，soulless → 就绪苏醒后原地挂载。**两路径统一首屏收口**：mountApp 后引导层/loading 层都不立即撤下，等主应用首页（welcome / apps）经页面工厂 load 加载齐全部依赖并渲染出首屏后派发 window 事件 mazmot:app-ready，finishEnter 才把引导层与 loading 层一起淡出（mountApp 内 15s 兜底定时器防首页加载异常永久挡屏）——首帧之后用户要么看到安装/ loading 界面、要么看到完整首屏，不再有裸色底空白期；两种路径带合法 ?redirect= 时仍跳转，兼容旧客户端回根升级链路；ofa / router / senti-ui 源按 SW 是否已接管动态选择 /gh/ 或 jsdelivr（window.__GH_BASE）
-├── sw.js                     # SW 引导（根入口注册，scope=/）：importScripts NoneOS Core dist.js（默认线上，coreDev:true 且 localhost 走本地 3002、失败回退线上），随后加载宿主离线缓存引擎 sw/host-cache.js
-├── sw/                       # SW 侧模块（sw-config.js 本地调试开关 / host-cache.js 引擎 + test/ 单测；随 SW script 由浏览器缓存，不入 cache-manifest）
+├── index.html                # 根入口兼主应用宿主，引导分叉两路径：① 快速通道——head 内联脚本同步判定 Core SW 已接管本页（controller 存在）即加 html.boot-fast 类，引导层首帧就不渲染（只留 #app-loading 首屏 loading 层：吉祥物 + 品牌字 + spinner + 状态文案），fetch("/__config") 本地探测 version 完整（SW 本地响应不走网络）→ enterFast 立即原地挂载 /main 主应用；body 尾部兜底定时器（1.2s 未进应用则恢复引导层，防模块加载卡死成裸底）；在线升级检查延后 3s 由隐藏 <nos-version auto-install> 后台静默完成（进度/错误事件经 maskEl.isConnected 守卫不再驱动已卸载引导层；Core SW skipWaiting+claim，已加载模块不受影响，整体切换下次启动生效）。② 完整引导——无 controller（首访）或探测失败（装到一半/SW 异常，移除 boot-fast 恢复显示引导层）走原流程：<nos-version auto-install> 驱动（组件源固定使用 NoneOS Core v4 分支），<m-mascot> 吉祥物作安装进度主视觉，soulless → 就绪苏醒后原地挂载。**两路径统一首屏收口**：mountApp 后引导层/loading 层都不立即撤下，等主应用首页（welcome / apps）经页面工厂 load 加载齐全部依赖并渲染出首屏后派发 window 事件 mazmot:app-ready，finishEnter 才把引导层与 loading 层一起淡出（mountApp 内 15s 兜底定时器防首页加载异常永久挡屏）——首帧之后用户要么看到安装/ loading 界面、要么看到完整首屏，不再有裸色底空白期；两种路径带合法 ?redirect= 时仍跳转，兼容旧客户端回根升级链路；ofa / router / senti-ui 源按 SW 是否已接管动态选择 /gh/ 或 jsdelivr（window.__GH_BASE）
+├── sw.js                     # SW 引导（根入口注册，scope=/）：importScripts NoneOS Core v4 分支 dist.js，随后加载宿主离线缓存引擎 sw/host-cache.js
+├── sw/                       # SW 侧模块（host-cache.js 引擎 + test/ 单测；随 SW script 由浏览器缓存，不入 cache-manifest）
 ├── cache-manifest.json       # 宿主离线缓存清单（name/version/hashes[{path,hash,size}]），由 scripts/update-cache-manifest.js 生成，version 内容派生无需手工 bump
 ├── favicon.ico               # 站点首页 favicon（mascot 相机机器人无底色透明版，16/32/48/64 PNG-in-ICO；
 │                             #   由 client/projectR/scripts/gen_icon.py 与应用图标一体生成，改图标两份都会更新）
@@ -75,7 +75,7 @@ Mazmot/
 │       ├── install-queue.js        # 引导安装队列：串行后台安装选定应用（待装清单持久化于 mazmot 空间 pending-official-installs 键，跨刷新恢复；单项成功写 apps 记录 + 移出队列，失败标 error 保留、下次进入自动重试 + 列表手动重试按钮）
 │       ├── welcome-plan.js         # 用途 → 应用 id 映射与 hasUsableKey 纯逻辑（test/welcome-plan.sb.html）
 │       ├── membership-handoff.js   # 会员购买成功 → Key 步骤交接纯函数：邀请码解码校验 + 回填守卫，不碰网络（test/membership-handoff.sb.html）
-│       ├── official-app-writer.js  # 官方应用加载与安装（从根目录 /official-apps/<id>/ 读取 __app.json 元数据（name/desc 基准英文 + i18n 按语言覆盖）+ app.json 版本号，写入虚拟目录 client/；被 run-app 在 Core SW 注册前复用，**禁止顶层 import "/nos/*"**，getLang 直连 core.noneos.com 懒加载）
+│       ├── official-app-writer.js  # 官方应用加载与安装（从根目录 /official-apps/<id>/ 读取 __app.json 元数据（name/desc 基准英文 + i18n 按语言覆盖）+ app.json 版本号，写入虚拟目录 client/；被 run-app 在 Core SW 注册前复用，**禁止顶层 import "/nos/*"**，getLang 直连 cdn.jsdelivr.net/gh/kirakiray/noneos-core@v4 懒加载）
 │       ├── app-status.js           # 应用打开状态追踪（BroadcastChannel + LS + window 引用）
 │       ├── official-app-state.js   # 官方应用 stanz 状态（仅主应用使用）
 │       └── test/                   # sibyl-test 单元测试（welcome-plan.sb.html）
@@ -474,7 +474,7 @@ npm run static
 启动后：
 - 主系统：http://localhost:30031/
 
-**本地调试 NoneOS Core**：把 [sw/sw-config.js](sw/sw-config.js) 的 `coreDev` 改为 `true`（唯一开关），index.html 的 nos-version 组件与 SW 的 `sw/dist.js` 会一起改走本地 core dev server（localhost:3002，需先在 noneos-core 仓库跑 `npm run dev`）；本地未启动时自动回退线上。非 localhost 环境一律走线上；调试完改回 `false` 再提交。
+**NoneOS Core 版本固定为 v4 分支**：Mazmot 通过 `https://cdn.jsdelivr.net/gh/kirakiray/noneos-core@v4/` 加载 Core 的 SW、`nos-version` 与直连模块，不再保留本地 `coreDev` 调试开关；升级 Core 版本时需要整体迁移并重新验证。
 
 ### 首次访问
 
@@ -541,7 +541,7 @@ npx sb-test -f apps/run-app/lib/test/run-app-utils.sb.html --browsers chrome
 1. `index.html` 只承担 ofa.js 外壳（`<o-router>` + `<o-app src="./app-config.js">`），`app-config.js` 声明 `home = "./run-app.html"`；由于 Core 可能尚未安装，`app-config.js` **不** `init("mazmot")`，也不会校验任何 `/nos/*` 模块。
 2. 页面模块内嵌隐藏的 `<nos-version auto-install>` 组件，通过模板 `on:check-start` / `on:uninstalled` / `on:upgradable` / `on:install-start` / `on:install-progress` / `on:installed` / `on:error="onCoreError($event)"` 声明式绑定到 `proto.onCoreXxx` 方法；`coreReady` Promise 由 `onCoreInstalled` / `onCoreError` 通过闭包变量兑现。Core 检测/安装占进度条前 40%。
 3. 步骤计数：模块顶部有 `STEPS` 数组（共 9 步），进度条上方的 `statusText` 一律带 `n/N · 描述` 前缀（由 `run-app-utils.js` 的 `formatStatus` 生成），通过 `enterStep(index)` + `setProgress(percent, text)` 联动。
-3.5. **前置秒跳（`tryFastJump`，在 Core 检测之前）**：`startFlow` 第一步先跑 `tryFastJump`——内联解析 URL 的 `h`（不加载 `share-mgr.js`，因其顶层 import `/nos/*` 会牵连 Core 依赖），只加载 `https://core.noneos.com/nos/storage/main.js`（直连、不需要 Core SW）读 `getStorage("mazmot")` 的 `apps` 键，`findByPayloadHash` 命中后调 `resolveRunUrl(hit)` 解析运行 URL → `location.replace` 同标签跳转。`resolveRunUrl` 按 source 分流：**virtual** 用 `appDirExists` 校验目录仍在后拼 `/$namespace/{dirName}/client/index.html`；**local**（含开发者自分享的应用）重建 `DirHandle` 后走 `app-runner.js` 的 `getRunUrl`（mount client 子目录）。这样"已装过该应用"的老用户、以及**打开自己分享链接的开发者**都绕过了 nos-version 的版本检测（含网络请求，主要延迟来源）。未命中（含全新用户，`apps` 为空立即返回、不碰 `/nos/*`）、目录失效或任何异常都静默退回下方正常流程，绝不阻断。自我分享能命中的前提：`home.html` 的 `autoShareApp` 在 `publishApp` 成功后把 `payloadHash` 持久化到发布者自己的 app 记录。
+3.5. **前置秒跳（`tryFastJump`，在 Core 检测之前）**：`startFlow` 第一步先跑 `tryFastJump`——内联解析 URL 的 `h`（不加载 `share-mgr.js`，因其顶层 import `/nos/*` 会牵连 Core 依赖），只加载 `https://cdn.jsdelivr.net/gh/kirakiray/noneos-core@v4/nos/storage/main.js`（直连、不需要 Core SW）读 `getStorage("mazmot")` 的 `apps` 键，`findByPayloadHash` 命中后调 `resolveRunUrl(hit)` 解析运行 URL → `location.replace` 同标签跳转。`resolveRunUrl` 按 source 分流：**virtual** 用 `appDirExists` 校验目录仍在后拼 `/$namespace/{dirName}/client/index.html`；**local**（含开发者自分享的应用）重建 `DirHandle` 后走 `app-runner.js` 的 `getRunUrl`（mount client 子目录）。这样"已装过该应用"的老用户、以及**打开自己分享链接的开发者**都绕过了 nos-version 的版本检测（含网络请求，主要延迟来源）。未命中（含全新用户，`apps` 为空立即返回、不碰 `/nos/*`）、目录失效或任何异常都静默退回下方正常流程，绝不阻断。自我分享能命中的前提：`home.html` 的 `autoShareApp` 在 `publishApp` 成功后把 `payloadHash` 持久化到发布者自己的 app 记录。
 4. Core 就绪后使用 `load = lm(import.meta)` 并行加载 `/nos/fs`、`storage`（步骤 3.5 已加载则直接复用）、`share-mgr.js`、`/nos/user`、`/nos/publish`、`/nos/crypto`。`parseShareUrl` 得到 `{ userId, payloadHash }`。（无改动秒跳已在步骤 3.5 前置处理；此处进入正常联网安装流程。）**`ensurePublisher` 后先调用 `ensureServerConnected` 并发连上所有配置的信令服务器（`getServers()` → 并发 `connect()`，2s 上限：全部完成或超时先到者返回，至少一台连上即继续），一是防止 `connectedUrls` 为空导致 `connectUser` 立即抛错，二是让 core 在多台已连服务器间按 RTT 择优（只连一台则无从选最快）；单台失败记进 `errors`，全失败才报"无法连接任何信令服务器"**；`connectUser(userId)` 后调用 `install-flow.js` 的 `fetchSharePayload`（内部：`requestManifest` → `isPublicKeyOfUser` 核对签发者 → `connection.js` 的 `requestChunkWithRetry` × N → `assembleFile`）得到 payload JSON。`connectUser` + `ping` 后刷新握手状态显示：`readHandshakeStatus(user, remoteUser)` 优先用 `remoteUser.getRTT()` 的实际路径——经中继时显示 core 择优后真正使用的最快服务器 `url` + `rtt`（而非配置列表第一台），RTC 直连或尚无 remoteUser 时退回已连接的第一台 `connectedUrls[0]`。
 5. `findInstalled(payload)`：
    - 未安装 or 已安装但内容哈希不同 → 走 `installOrUpdate` 流程（复用步骤 4 已建立的 `remoteUser` → `requestManifest(payload.fileHash)` → `requestChunk` × N → `assembleFile` → 写入 `$mazmot-apps/{recordName}/client/`；`recordName` = `payload.appId`，覆盖时沿用旧目录）。安装时把 `payload.fileHash` 与 URL 的 `payloadHash` 一并写进 app 记录，供下次秒跳比对。

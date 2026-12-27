@@ -7,13 +7,13 @@
 // 安装时根据 __app.json 中的 replacements 清单替换变量（如 CREATED_AT），
 // 然后写入虚拟目录的 client/ 子目录。
 
-// getLang 按需懒加载，且直连在线 Core（core.noneos.com）而非 "/nos/" 前缀：
+// getLang 按需懒加载，且直连在线 Core（cdn.jsdelivr.net/gh/kirakiray/noneos-core@v4）而非 "/nos/" 前缀：
 // 本模块被 run-app 在 Core SW 注册前使用（官方应用安装链路），此时 /nos/ 不可用。
 let _getLangPromise = null;
 const getLang = () => {
   if (!_getLangPromise) {
     _getLangPromise = import(
-      "https://core.noneos.com/nos/locale-text/get-locale-text.js"
+      "https://cdn.jsdelivr.net/gh/kirakiray/noneos-core@v4/nos/locale-text/get-locale-text.js"
     )
       .then((m) => m.getLang())
       .catch(() => "cn"); // 拉取失败回退中文基准

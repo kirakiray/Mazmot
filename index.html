@@ -180,8 +180,6 @@
         height: 100%;
       }
     </style>
-    <!-- SW / Core 调试开关（见 sw/sw-config.js） -->
-    <script src="/sw/sw-config.js"></script>
   </head>
   <body>
     <!-- Core 安装/升级引导层（不写静态 <l-m>：ofa 动态 import 时会在
@@ -256,7 +254,7 @@
       // ---- 语言：Core 就绪前 /nos/locale-text 不可用（依赖 SW）----
       // 初值：localStorage 的 lang 偏好（设置页切换语言时写入），无则按
       // navigator 判定；随后异步拉取与正式应用同源的 getLang 校准
-      // （直连 core.noneos.com，不依赖 SW），校准后已渲染文案整体重刷
+      // （直连 cdn.jsdelivr.net/gh/kirakiray/noneos-core@v4，不依赖 SW），校准后已渲染文案整体重刷
       let lang =
         localStorage.getItem("lang") ||
         (/^zh/i.test(navigator.language || "") ? "cn" : "en");
@@ -434,24 +432,11 @@
       // 路径；组件注册后 loading 屏的吉祥物即刻浮现
       load("/mz/comps/mascot/mascot.html").catch(() => {});
 
-      // nos-version 组件源：仅当 sw/sw-config.js 的 coreDev:true 且运行在
-      // localhost 时走本地 dev Core（3002），否则一律线上；本地加载失败回退线上
-      const swConfig = globalThis.SW_CONFIG || {};
-      const isLocalhost = ["localhost", "127.0.0.1", "[::1]"].includes(
-        location.hostname,
-      );
-      const prodNosVersion =
-        "https://core.noneos.com/nos-lib/nos-version/nos-version.html";
+      // nos-version 组件固定使用 NoneOS Core v4 分支
       const loadNosVersion = async () => {
-        if (swConfig.coreDev && isLocalhost) {
-          try {
-            await load("http://localhost:3002/nos-lib/nos-version/nos-version.html");
-            return;
-          } catch (err) {
-            // 本地 dev Core 未起，回退线上
-          }
-        }
-        await load(prodNosVersion);
+        await load(
+          "https://cdn.jsdelivr.net/gh/kirakiray/noneos-core@v4/nos-lib/nos-version/nos-version.html",
+        );
       };
 
       // ---- 引导分叉 ----

@@ -214,8 +214,8 @@
   <!-- run-app 是首次访问的入口页，渲染时 NoneOS Core SW 可能尚未注册，
        /gh/ 本地前缀不可用，故 apps/run-app/ 下所有资源统一使用完整 jsdelivr URL -->
   <l-m src="https://cdn.jsdelivr.net/gh/ofajs/senti-ui@main/packages/button/button.html"></l-m>
-  <!-- locale-text 同样直连 core.noneos.com：页面可能在 Core SW 注册前渲染，/nos/ 前缀不可用 -->
-  <l-m src="https://core.noneos.com/nos/locale-text/locale-text.html"></l-m>
+  <!-- locale-text 同样直连 cdn.jsdelivr.net/gh/kirakiray/noneos-core@v4：页面可能在 Core SW 注册前渲染，/nos/ 前缀不可用 -->
+  <l-m src="https://cdn.jsdelivr.net/gh/kirakiray/noneos-core@v4/nos/locale-text/locale-text.html"></l-m>
 
   <!--
     隐藏的 Core 版本管理组件：负责检测/自动安装 NoneOS Core。
@@ -336,7 +336,7 @@
     const CORE_END = 40;
 
     // 本地化取词函数：默认回退中文；页面模块工厂内加载
-    // core.noneos.com 的 get-locale-text.js 后替换为真实实现。
+    // cdn.jsdelivr.net/gh/kirakiray/noneos-core@v4 的 get-locale-text.js 后替换为真实实现。
     // （不能顶层 import /nos/*，本页可能在 Core SW 注册前执行。）
     let gl = (item) => item.cn;
 
@@ -376,11 +376,11 @@
     };
 
     export default async ({ load }) => {
-      // 本地化函数：直连 core.noneos.com 加载（不经 Core SW，
+      // 本地化函数：直连 cdn.jsdelivr.net/gh/kirakiray/noneos-core@v4 加载（不经 Core SW，
       // 与下方 storage 同一模式），首次渲染前就绪。
       try {
         const localeMod = await load(
-          "https://core.noneos.com/nos/locale-text/get-locale-text.js",
+          "https://cdn.jsdelivr.net/gh/kirakiray/noneos-core@v4/nos/locale-text/get-locale-text.js",
         );
         gl = localeMod.getLocaleText;
       } catch (_) {
@@ -428,13 +428,13 @@
       diag.mark("page module ready");
 
       // 本地应用列表所在的存储空间（与主应用共用 getStorage("mazmot")）。
-      // 直连 core.noneos.com 加载，不经 Core Service Worker，因此在 Core 检测
+      // 直连 cdn.jsdelivr.net/gh/kirakiray/noneos-core@v4 加载，不经 Core Service Worker，因此在 Core 检测
       // 之前的「前置秒跳」阶段也能读；同一模块实例在整页内复用。
       let storagePromise = null;
       const getAppStorage = () => {
         if (!storagePromise) {
           storagePromise = load(
-            "https://core.noneos.com/nos/storage/main.js",
+            "https://cdn.jsdelivr.net/gh/kirakiray/noneos-core@v4/nos/storage/main.js",
           ).then((mod) => mod.getStorage("mazmot"));
         }
         return storagePromise;
@@ -713,7 +713,7 @@
             }
             this._appParams = appParams;
 
-            // 只加载 storage（core.noneos.com 直连，不依赖 Core Service Worker）读本地应用列表
+            // 只加载 storage（cdn.jsdelivr.net/gh/kirakiray/noneos-core@v4 直连，不依赖 Core Service Worker）读本地应用列表
             const storage = await getAppStorage();
             const apps = (await storage.getItem("apps")) || [];
             const hit = findByPayloadHash(apps, payloadHash);
@@ -781,7 +781,7 @@
             }
 
             // 前置秒跳：对"已安装过该应用"的老用户，绕过 Core 版本检测（含网络请求，
-            // 是主要延迟来源）直接跳转。只依赖 /nos/storage（core.noneos.com 直连，
+            // 是主要延迟来源）直接跳转。只依赖 /nos/storage（cdn.jsdelivr.net/gh/kirakiray/noneos-core@v4 直连，
             // 不需要 Core SW），命中后才加载 /nos/fs 校验目录（此时必是老用户，
             // SW 已就绪，很快）。任何异常都静默退回正常流程，绝不阻断。
             try {
@@ -796,8 +796,7 @@
             this.enterStep(1);
             try {
               // 与根 index.html 保持一致的 nos-version 组件来源
-              await load("https://core.noneos.com/nos-lib/nos-version/nos-version.html");
-              // await load("http://localhost:3002/nos-lib/nos-version/nos-version.html");
+              await load("https://cdn.jsdelivr.net/gh/kirakiray/noneos-core@v4/nos-lib/nos-version/nos-version.html");
               await coreReady;
               diag.mark("core ready");
             } catch (err) {
