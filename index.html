@@ -127,6 +127,23 @@
         color: var(--md-sys-color-on-primary);
         cursor: pointer;
       }
+      .repo-warning {
+        max-width: min(520px, 88vw);
+        padding: 12px 14px;
+        box-sizing: border-box;
+        border: 1px solid var(--md-sys-color-error);
+        border-radius: 12px;
+        background-color: var(--md-sys-color-error-container);
+        color: var(--md-sys-color-on-error-container);
+        font-size: 13px;
+        line-height: 1.6;
+        text-align: left;
+      }
+      .repo-warning strong {
+        display: block;
+        margin-bottom: 2px;
+        font-size: 14px;
+      }
 
       /* ===== 主应用首屏 loading 层 ===== */
       /* 快速通道（boot-fast）首帧即见，替代进入对话前的裸色底空白期；
@@ -187,6 +204,10 @@
     <div class="mask" id="boot-mask">
       <m-mascot id="boot-mascot" state="soulless" style="--mascot-size: 120px"></m-mascot>
       <div class="brand">Mazmot</div>
+      <div class="repo-warning" role="note">
+        <strong data-repo-notice-title></strong>
+        <span data-repo-notice-body></span>
+      </div>
       <div class="boot-status" id="boot-status"></div>
       <div class="boot-bar">
         <div class="boot-bar-fill" id="boot-bar-fill"></div>
@@ -207,6 +228,10 @@
     <div id="app-loading">
       <m-mascot style="--mascot-size: 104px"></m-mascot>
       <div class="brand">Mazmot</div>
+      <div class="repo-warning" role="note">
+        <strong data-repo-notice-title></strong>
+        <span data-repo-notice-body></span>
+      </div>
       <div class="loading-ring"></div>
       <div class="boot-status" id="loading-status"></div>
     </div>
@@ -276,6 +301,22 @@
         cn: "加载中…",
         en: "Loading…",
       });
+      const repoNoticeTitle = {
+        cn: "重要提示：即将进行破坏性更新",
+        tw: "重要提示：即將進行破壞性更新",
+        en: "Important: breaking update coming soon",
+      };
+      const repoNoticeBody = {
+        cn: "Mazmot 即将迎来破坏性更新。请在官方发布最新版之前，不要继续在此基础上开发新功能或接入业务；请等待官方更新到最新版本后再使用。",
+        tw: "Mazmot 即將迎來破壞性更新。請在官方發佈最新版之前，不要繼續在此基礎上開發新功能或接入業務；請等待官方更新到最新版本後再使用。",
+        en: "Mazmot will soon receive a breaking update. Please do not develop new features or integrate business logic on top of it before the official latest version is released; wait for the official update before using it.",
+      };
+      for (const node of document.querySelectorAll("[data-repo-notice-title]")) {
+        node.textContent = langPick(repoNoticeTitle);
+      }
+      for (const node of document.querySelectorAll("[data-repo-notice-body]")) {
+        node.textContent = langPick(repoNoticeBody);
+      }
 
       // 状态文案保留词条引用，语言校准后整体重渲染
       let statusItem = null;
